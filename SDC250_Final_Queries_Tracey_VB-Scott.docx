@@ -1,0 +1,209 @@
+TRACEY SCOTT
+SQL250
+ASSIGNMENT 5.7 FINAL EXAM
+02/26/2026
+
+
+--QUERY1
+--TRACEY SCOTT
+
+SELECT
+  c.description,
+  c.course_no,
+  TO_CHAR(c.cost, '$9,999') AS cost_formatted
+FROM course c
+WHERE c.cost < (SELECT AVG(cost) FROM course)
+ORDER BY c.cost DESC;
+
+--QUERY2
+--TRACEY SCOTT
+SELECT
+  c.course_no,
+  c.description,
+  TO_CHAR(c.cost, '$9,999.99') AS cost_formatted,
+  LISTAGG(TO_CHAR(s.start_date_time, 'YYYY-MM-DD HH24:MI'), ', ')
+     WITHIN GROUP (ORDER BY s.start_date_time) AS section_start_times
+FROM course c
+LEFT JOIN section s
+  ON s.course_no = c.course_no
+GROUP BY c.course_no, c.description, c.cost
+ORDER BY c.course_no, c.description;
+
+--QUERY3
+--TRACEY SCOTT
+SELECT
+  z.zip,
+  NVL(COUNT(i.instructor_id), 0) AS instructor_count
+FROM zipcode z
+LEFT JOIN instructor i
+  ON i.zip = z.zip
+GROUP BY z.zip
+ORDER BY z.zip;
+
+--QUERY4
+--TRACEY SCOTT
+SELECT
+  s.student_id,
+  s.first_name,
+  s.last_name,
+  s.street_address,
+  z.state,      -- <-- use state from ZIPCODE
+  s.zip
+FROM student s
+JOIN zipcode z
+  ON z.zip = s.zip
+WHERE UPPER(z.city) = 'BROOKLYN'
+ORDER BY s.last_name, s.first_name;
+
+--QUERY5
+--TRACEY SCOTT
+SELECT
+  i.first_name,
+  i.last_name,
+  COUNT(s.section_id) AS section_count
+FROM instructor i
+LEFT JOIN section s
+  ON s.instructor_id = i.instructor_id
+GROUP BY i.first_name, i.last_name
+ORDER BY section_count DESC;
+
+--QUERY6
+--TRACEY SCOTT
+SELECT
+  s.first_name,
+  s.last_name,
+  s.street_address,
+  s.zip
+FROM student s
+WHERE s.zip = (
+  SELECT i.zip
+  FROM instructor i
+  WHERE UPPER(i.first_name) = 'TOM'
+    AND UPPER(i.last_name)  = 'WOJICK'
+);
+
+--QUERY7
+--TRACEY SCOTT
+SELECT
+  s.student_id,
+  s.salutation,
+  s.first_name,
+  s.last_name
+FROM student s
+WHERE s.registration_date < (
+  SELECT s2.registration_date
+  FROM student s2
+  WHERE UPPER(s2.first_name) = 'VERA'
+    AND UPPER(s2.last_name)  = 'WETCEL'
+)
+ORDER BY s.registration_date, s.last_name, s.first_name;
+
+--QUERY8
+--TRACEY SCOTT
+SELECT s.student_id
+FROM student s
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM enrollment e
+  WHERE e.student_id = s.student_id
+)
+ORDER BY s.student_id;
+
+--QUERY9
+--TRACEY SCOTT
+CREATE OR REPLACE VIEW all_people_view AS
+SELECT
+  s.salutation,
+  (s.first_name || ' ' || s.last_name) AS full_name,
+  s.street_address,
+  s.zip,
+  s.phone
+FROM student s
+UNION ALL
+SELECT
+  i.salutation,
+  (i.first_name || ' ' || i.last_name) AS full_name,
+  i.street_address,
+  i.zip,
+  i.phone
+FROM instructor i;
+
+--QUERY9B
+--TRACEY SCOTT
+SELECT * FROM all_people_view
+ORDER BY full_name;
+
+--QUERY10
+--TRACEY SCOTT
+SELECT s.first_name, s.last_name, s.student_id
+FROM student s
+JOIN enrollment e
+  ON e.student_id = s.student_id
+WHERE e.FINAL_grade = (
+  SELECT MAX(FINAL_grade) FROM enrollment
+);
+
+--QUERY11
+--TRACEY SCOTT
+SELECT
+  c.course_no,
+  c.description,
+  COUNT(s.section_id) AS section_count
+FROM course c
+JOIN section s
+  ON s.course_no = c.course_no
+GROUP BY c.course_no, c.description
+HAVING COUNT(s.section_id) > 5
+ORDER BY section_count DESC, c.course_no;
+
+--QUERY12
+--TRACEY SCOTT
+SELECT
+    c.course_no,
+    c.description,
+    TO_CHAR(c.cost, '$9,999.99') AS cost_formatted,
+    c.prerequisite AS prereq_course_no,
+    pc.description AS prereq_description
+FROM course c
+LEFT JOIN course pc
+       ON pc.course_no = c.prerequisite
+ORDER BY c.course_no;
+
+--QUERY13
+--TRACEY SCOTT
+WITH counts AS (
+  SELECT c.course_no, c.description, COUNT(s.section_id) AS section_count
+  FROM course c
+  JOIN section s
+    ON s.course_no = c.course_no
+  GROUP BY c.course_no, c.description
+)
+SELECT *
+FROM counts
+WHERE section_count = (SELECT MAX(section_count) FROM counts)
+ORDER BY course_no;
+
+--QUERY14
+--TRACEY SCOTT
+SELECT
+  c.course_no,
+  c.description,
+  s.start_date_time,
+  s.capacity,
+  COUNT(e.student_id) AS enrolled_count
+FROM section s
+JOIN course c
+  ON c.course_no = s.course_no
+LEFT JOIN enrollment e
+  ON e.section_id = s.section_id
+GROUP BY
+  c.course_no, c.description, s.start_date_time, s.capacity
+HAVING COUNT(e.student_id) > s.capacity
+ORDER BY c.course_no, s.start_date_time;
+
+
+
+
+
+
+
